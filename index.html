@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mis Finanzas</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#6C5CE7">
+<style>
+:root{--bg:#f1f0fb;--card:#fff;--tx:#2d2a45;--mu:#8a87a8;--ln:#e6e4f5;--pr:#6C5CE7;--in:#00b894;--ga:#ff6b6b;--ap:#f5a623;--sh:0 6px 20px rgba(108,92,231,.15)}
+[data-theme=dark]{--bg:#16142a;--card:#221f3d;--tx:#eceaff;--mu:#9c99c2;--ln:#332f57;--sh:0 6px 20px rgba(0,0,0,.4)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif;padding-bottom:90px}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:linear-gradient(135deg,#6C5CE7,#a29bfe);color:#fff;border-radius:0 0 22px 22px;box-shadow:var(--sh)}
+header h1{font-size:18px;margin:0}
+#av{width:38px;height:38px;border-radius:50%;border:2px solid #fff;background:#ffffff33 center/cover;display:grid;place-items:center;font-size:18px;cursor:pointer;color:#fff}
+main{max-width:820px;margin:0 auto;padding:14px}
+.card{background:var(--card);border-radius:20px;padding:14px;margin-bottom:14px;box-shadow:var(--sh)}
+.card h3{margin:0 0 10px;font-size:15px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.k{border-radius:14px;padding:10px;background:var(--bg)}.k small{color:var(--mu);display:block}.k b{font-size:16px}
+.in{color:var(--in)}.ga{color:var(--ga)}.ap{color:var(--ap)}.pr{color:var(--pr)}
+input,select,button{font:inherit;border-radius:12px;border:1.5px solid var(--ln);background:var(--bg);color:var(--tx);padding:9px 10px;width:100%}
+button{cursor:pointer;width:auto;background:var(--pr);color:#fff;border:0;font-weight:600}
+button.s{background:var(--bg);color:var(--tx);border:1.5px solid var(--ln)}
+label{font-size:12px;color:var(--mu);display:block;margin:0 0 3px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
+.row{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:10px;border-radius:14px;background:var(--bg);margin-bottom:8px}
+.n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
+.row small{color:var(--mu)}.chip{border-radius:20px;padding:1px 8px;background:var(--card);font-size:11px;margin-left:4px}
+.del{background:none;color:var(--ga);padding:4px 8px;font-size:18px}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:796px;margin:auto;display:flex;background:var(--card);border-radius:26px;box-shadow:0 8px 28px rgba(0,0,0,.25);padding:6px;z-index:6}
+nav button{flex:1;background:none;color:var(--mu);font-size:11px;padding:6px 2px;border-radius:20px}
+nav button.on{background:var(--pr);color:#fff}nav span{display:block;font-size:19px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;text-align:right;border-bottom:1px solid var(--ln)}td:first-child,th:first-child{text-align:left}
+#ov{position:fixed;inset:0;background:#0007;z-index:9;display:grid;place-items:center;padding:16px}
+#ov .card{width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.hid{display:none}.bar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+</style></head><body>
+<header><h1>💰 <span id="hi">Mis Finanzas</span></h1><div id="av" onclick="profile()"></div></header>
+<main id="m"></main>
+<nav id="nv"></nav>
+<script>
+const KEY='finanzas_v1',$=s=>document.querySelector(s),p2=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const fmt=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n||0);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function def(){return{profile:{name:'',photo:'',theme:'light'},records:[]}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||def()}catch{S=def()}
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(S))};
+const T={ingreso:{l:'Ingresos',c:'var(--in)',i:'📥'},gasto:{l:'Gastos',c:'var(--ga)',i:'📤'},apartado:{l:'Apartados',c:'var(--ap)',i:'🏷️'}};
+const TABS=[['inicio','Inicio','🏠'],['ingreso','Ingresos','📥'],['gasto','Gastos','📤'],['apartado','Apartados','🏷️'],['resumen','Resumen','📊']];
+const F={};Object.keys(T).forEach(t=>F[t]={q:'',from:'',to:'',mode:'',person:'',amin:'',amax:'',qmin:'',qmax:'',sort:'date',dir:'desc'});
+let cur='inicio',showF={},year=new Date().getFullYear();
+const act=()=>S.records.filter(r=>!r.deleted);
+const recs=t=>act().filter(r=>r.type===t).sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created);
+function tot(from,to,list=act()){const L=list.filter(r=>r.date>=from&&r.date<=to),s=(t,f=()=>true)=>L.filter(r=>r.type===t&&f(r)).reduce((a,r)=>a+r.amount,0);
+const ing=s('ingreso'),gas=s('gasto'),apP=s('apartado',r=>!r.person),apA=s('apartado',r=>r.person);return{ing,gas,apP,apA,bal:ing-gas-apP}}
+function ranges(){const d=new Date(),t=iso(d),w=(d.getDay()+6)%7,m=new Date(d),e=new Date(d);m.setDate(d.getDate()-w);e.setDate(d.getDate()-w+6);
+return[['Hoy',t,t],['Esta semana',iso(m),iso(e)],['Este mes',d.getFullYear()+'-'+p2(d.getMonth()+1)+'-01',d.getFullYear()+'-'+p2(d.getMonth()+1)+'-31'],['Este año',d.getFullYear()+'-01-01',d.getFullYear()+'-12-31']]}
+const kp=(l,v,c='')=>`<div class=k><small>${l}</small><b class="${c}">${fmt(v)}</b></div>`;
+const sumCard=(l,t)=>`<div class=card><h3>${l}</h3><div class=g>${kp('Ingresos',t.ing,'in')}${kp('Gastos',t.gas,'ga')}${kp('Apartado propio',t.apP,'ap')}${kp('Apartado de otros',t.apA,'ap')}${kp('Balance',t.bal,'pr')}</div></div>`;
+function nav(){$('#nv').innerHTML=TABS.map(([k,l,i])=>`<button class="${cur===k?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}</button>`).join('')}
+function go(k){cur=k;nav();render();scrollTo(0,0)}
+function theme(){document.documentElement.dataset.theme=S.profile.theme;const a=$('#av');a.style.backgroundImage=S.profile.photo?`url(${S.profile.photo})`:'';a.textContent=S.profile.photo?'':'👤';$('#hi').textContent=S.profile.name?'Hola, '+S.profile.name:'Mis Finanzas'}
+function render(){const m=$('#m');
+if(cur==='inicio')m.innerHTML=ranges().map(([l,a,b])=>sumCard(l,tot(a,b))).join('');
+else if(cur==='resumen')resumen();
+else{const t=cur,x=T[t];m.innerHTML=`<div class=card><h3>${x.i} Registrar ${x.l.toLowerCase().slice(0,-1)}</h3><div class=f>
+<div><label>Fecha</label><input type=date id=fd value="${iso(new Date())}"></div>
+<div><label>Concepto</label><input id=fc placeholder="Concepto"></div>
+<div><label>Cantidad (artículos)</label><input type=number id=fq value=1 min=0 step=any></div>
+<div><label>Monto ($)</label><input type=number id=fa min=0 step=any></div>
+<div><label>Modalidad</label><select id=fm><option>Efectivo</option><option>Virtual</option></select></div>
+${t==='apartado'?'<div><label>Pagar el (opcional)</label><input type=date id=fu></div>':''}</div>
+<label style="margin-top:10px"><input type=checkbox id=fx style="width:auto" onchange="$('#fp').classList.toggle('hid',!this.checked)"> Añadir información extra</label>
+<div id=fp class=hid><label>${t==='ingreso'?'Persona que me dio el dinero':t==='gasto'?'Persona para quien fue la compra':'Persona que me dio el dinero (vacío = dinero propio)'}</label><input id=fpe placeholder="Nombre"></div>
+<div class=bar><button onclick="add('${t}')">Guardar</button></div></div>
+<div class=card><h3>${x.l}</h3><input data-k=q placeholder="🔍 Buscar concepto" value="${esc(F[t].q)}">
+<div class=bar><button class=s onclick="showF[cur]=!showF[cur];render()">⚙️ Filtros</button>
+<select data-k=sort style="width:auto"><option value=date ${F[t].sort==='date'?'selected':''}>Orden: fecha</option><option value=amount ${F[t].sort==='amount'?'selected':''}>Orden: monto</option></select>
+<button class=s onclick="F[cur].dir=F[cur].dir==='asc'?'desc':'asc';render()">${F[t].dir==='asc'?'⬆️ Asc':'⬇️ Desc'}</button></div>
+<div class="f ${showF[t]?'':'hid'}" style="margin-top:10px">${[['from','Desde','date'],['to','Hasta','date'],['person','Persona','text'],['amin','Monto mín.','number'],['amax','Monto máx.','number'],['qmin','Cantidad mín.','number'],['qmax','Cantidad máx.','number']].map(([k,l,ty])=>`<div><label>${l}</label><input data-k=${k} type=${ty} value="${esc(F[t][k])}"></div>`).join('')}
+<div><label>Modalidad</label><select data-k=mode><option value="">Todas</option><option ${F[t].mode==='Efectivo'?'selected':''}>Efectivo</option><option ${F[t].mode==='Virtual'?'selected':''}>Virtual</option></select></div></div>
+<div id=ls style="margin-top:12px"></div></div>`;list()}}
+function list(){const t=cur,f=F[t],all=recs(t),num={};all.forEach((r,i)=>num[r.id]=i+1);const q=f.q.trim().toLowerCase();
+let a=all.filter(r=>(!q||r.concept.toLowerCase().includes(q))&&(!f.from||r.date>=f.from)&&(!f.to||r.date<=f.to)&&(!f.mode||r.mode===f.mode)&&(!f.person||(r.person||'').toLowerCase().includes(f.person.toLowerCase()))&&(f.amin===''||r.amount>=+f.amin)&&(f.amax===''||r.amount<=+f.amax)&&(f.qmin===''||r.qty>=+f.qmin)&&(f.qmax===''||r.qty<=+f.qmax));
+a.sort((x,y)=>(f.sort==='amount'?x.amount-y.amount:x.date.localeCompare(y.date)||x.created-y.created)*(f.dir==='asc'?1:-1));
+const tt=a.reduce((s,r)=>s+r.amount,0);
+$('#ls').innerHTML=`<small style="color:var(--mu)">${a.length} registro(s) · Total ${fmt(tt)}</small><div style="margin-top:8px">`+(a.map(r=>`<div class=row><div class=n style="background:${T[t].c}">${num[r.id]}</div><div><b>${esc(r.concept)}</b><br><small>${r.date} · x${r.qty} <span class=chip>${r.mode}</span>${r.person?`<span class=chip>👤 ${esc(r.person)}</span>`:t==='apartado'?'<span class=chip>propio</span>':''}${r.due?`<span class=chip>📅 ${r.due}</span>`:''}</small></div><div style="text-align:right"><b style="color:${T[t].c}">${fmt(r.amount)}</b><br><button class=del onclick="del('${r.id}')">🗑️</button></div></div>`).join('')||'<small>Sin registros.</small>')+'</div>'}
+document.addEventListener('input',e=>{const k=e.target.dataset.k;if(k&&F[cur]){F[cur][k]=e.target.value;if(k==='sort')render();else list()}});
+function add(t){const c=$('#fc').value.trim(),a=parseFloat($('#fa').value);if(!c||isNaN(a)||!$('#fd').value){alert('Completa fecha, concepto y monto.');return}
+const x=$('#fx').checked;S.records.push({id:crypto.randomUUID(),type:t,date:$('#fd').value,concept:c,qty:parseFloat($('#fq').value)||0,amount:a,mode:$('#fm').value,person:x?$('#fpe').value.trim():'',due:t==='apartado'?($('#fu').value||''):'',created:Date.now(),updated:Date.now(),deleted:false});
+save();$('#fc').value='';$('#fa').value='';$('#fq').value=1;list()}
+function del(id){if(!confirm('¿Eliminar este registro?'))return;const r=S.records.find(r=>r.id===id);r.deleted=true;r.updated=Date.now();save();list()}
+function monthRows(y){return Array.from({length:12},(_,i)=>{const m=y+'-'+p2(i+1),t=tot(m+'-01',m+'-31');return[['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][i],t.ing,t.gas,t.apP,t.apA,t.bal]})}
+function resumen(){const ys=[...new Set([year,...act().map(r=>+r.date.slice(0,4))])].sort(),Y=tot(year+'-01-01',year+'-12-31');
+const mo=md=>{const L=act().filter(r=>r.date.startsWith(year)&&r.mode===md);return tot(year+'-01-01',year+'-12-31',L)};
+$('#m').innerHTML=`<div class=card><label>Año</label><select onchange="year=+this.value;render()">${ys.map(y=>`<option ${y===year?'selected':''}>${y}</option>`).join('')}</select></div>`+sumCard('Total '+year,Y)+
+`<div class=card><h3>Por modalidad</h3><table><tr><th></th><th>Ingresos</th><th>Gastos</th><th>Balance</th></tr>${['Efectivo','Virtual'].map(x=>{const t=mo(x);return`<tr><td>${x}</td><td>${fmt(t.ing)}</td><td>${fmt(t.gas)}</td><td>${fmt(t.bal)}</td></tr>`}).join('')}</table></div>
+<div class=card style="overflow:auto"><h3>Desglose mensual</h3><table><tr><th>Mes</th><th>Ingr.</th><th>Gastos</th><th>Ap. propio</th><th>Ap. otros</th><th>Balance</th></tr>${monthRows(year).map(r=>`<tr><td>${r[0]}</td>${r.slice(1).map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>`).join('')}</table></div>`}
+/* ---- Excel (.xlsx sin librerías) ---- */
+function crc(b){let t=crc.t,c=-1;if(!t){t=crc.t=[];for(let n=0;n<256;n++){let v=n;for(let k=0;k<8;k++)v=v&1?0xEDB88320^(v>>>1):v>>>1;t[n]=v>>>0}}for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0}
+function zip(files){const e=new TextEncoder(),P=[],C=[];let off=0,cs=0;for(const[n,s]of files){const nb=e.encode(n),d=e.encode(s),c=crc(d);
+const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);P.push(h,nb,d);
+const g=new DataView(new ArrayBuffer(46));g.setUint32(0,0x02014b50,true);g.setUint16(4,20,true);g.setUint16(6,20,true);g.setUint16(8,0x800,true);g.setUint32(16,c,true);g.setUint32(20,d.length,true);g.setUint32(24,d.length,true);g.setUint16(28,nb.length,true);g.setUint32(42,off,true);C.push(g,nb);
+cs+=46+nb.length;off+=30+nb.length+d.length}
+const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+return new Blob([...P,...C,z],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const X=s=>esc(s);
+function sheetXml(rows){return'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+rows.map((r,i)=>`<row r="${i+1}">`+r.map((v,j)=>{const ref=String.fromCharCode(65+j)+(i+1);return typeof v==='number'?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t>${X(v)}</t></is></c>`}).join('')+'</row>').join('')+'</sheetData></worksheet>'}
+function xlsx(sh){const N='http://schemas.openxmlformats.org/';return zip([
+['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sh.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'],
+['_rels/.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${N}package/2006/relationships"><Relationship Id="rId1" Type="${N}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="${N}spreadsheetml/2006/main" xmlns:r="${N}officeDocument/2006/relationships"><sheets>`+sh.map((s,i)=>`<sheet name="${X(s[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'],
+['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${N}package/2006/relationships">`+sh.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${N}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+'</Relationships>'],
+...sh.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheetXml(s[1])])])}
+function recSheet(t){return[T[t].l,[['N°','Fecha','Concepto','Cantidad','Monto','Modalidad','Persona',t==='apartado'?'Pagar el':'' ,t==='apartado'?'Origen':''].filter((_,i)=>t==='apartado'||i<7),...recs(t).map((r,i)=>[i+1,r.date,r.concept,r.qty,r.amount,r.mode,r.person||'',...(t==='apartado'?[r.due||'',r.person?'De otra persona':'Propio']:[])])]]}
+function sumSheet(){return['Resumen y balance',[['Periodo','Ingresos','Gastos','Apartado propio','Apartado de otros','Balance'],...ranges().map(([l,a,b])=>{const t=tot(a,b);return[l,t.ing,t.gas,t.apP,t.apA,t.bal]}),[],['Mes '+year,'Ingresos','Gastos','Apartado propio','Apartado de otros','Balance'],...monthRows(year)]]}
+function download(blob,name){const f=new File([blob],name,{type:blob.type});
+if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{})}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}
+function exportXlsx(w){const m={ingreso:[recSheet('ingreso')],gasto:[recSheet('gasto')],apartado:[recSheet('apartado')],resumen:[sumSheet()],todo:[recSheet('ingreso'),recSheet('gasto'),recSheet('apartado'),sumSheet()]};
+download(xlsx(m[w]),`finanzas-${w}-${iso(new Date())}.xlsx`)}
+/* ---- Sincronización por archivo ---- */
+function syncOut(){download(new Blob([JSON.stringify({app:'finanzas',v:1,records:S.records})],{type:'application/json'}),`finanzas-sync-${iso(new Date())}.json`)}
+function syncIn(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(d.app!=='finanzas')throw 0;let n=0;
+d.records.forEach(r=>{const l=S.records.find(x=>x.id===r.id);if(!l){S.records.push(r);n++}else if(r.updated>l.updated){Object.assign(l,r);n++}});
+save();alert(`Sincronizado: ${n} cambio(s) aplicados.`);closeOv();render()}catch{alert('Archivo no válido.')}})}
+/* ---- Perfil ---- */
+function closeOv(){const o=$('#ov');o&&o.remove()}
+function profile(){const o=document.createElement('div');o.id='ov';o.onclick=e=>{if(e.target===o)closeOv()};
+o.innerHTML=`<div class=card><h3>👤 Mi perfil</h3><div class=f><div><label>Foto</label><input type=file accept="image/*" onchange="photo(this)"></div>
+<div><label>Nombre o apodo</label><input id=pn value="${esc(S.profile.name)}" oninput="S.profile.name=this.value;save();theme()"></div>
+<div><label>Modo de la app</label><select onchange="S.profile.theme=this.value;save();theme()"><option value=light ${S.profile.theme==='light'?'selected':''}>☀️ Claro</option><option value=dark ${S.profile.theme==='dark'?'selected':''}>🌙 Oscuro</option></select></div></div>
+<h3 style="margin-top:16px">📗 Copia de seguridad (Excel)</h3><div class=bar><select id=ex style="flex:1"><option value=todo>Todo</option><option value=ingreso>Solo ingresos</option><option value=gasto>Solo gastos</option><option value=apartado>Solo apartados</option><option value=resumen>Resumen y balance</option></select><button onclick="exportXlsx($('#ex').value)">Exportar</button></div>
+<h3 style="margin-top:16px">🔄 Sincronizar dispositivos</h3><div class=bar><button onclick="syncOut()">Enviar mis datos</button><label class=s style="margin:0"><span style="display:inline-block;padding:9px 12px;border-radius:12px;border:1.5px solid var(--ln);cursor:pointer;color:var(--tx)">Recibir y fusionar</span><input type=file accept=".json" class=hid onchange="syncIn(this)"></label></div>
+<div class=bar><button class=s onclick="closeOv()">Cerrar</button></div></div>`;document.body.append(o)}
+function photo(inp){const f=inp.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,128,128);S.profile.photo=c.toDataURL('image/jpeg',.8);save();theme()};im.src=URL.createObjectURL(f)}
+theme();nav();render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
